@@ -370,7 +370,7 @@ class ReservationController extends Controller
         } else {
             // 기존 단일 구간 예약(호환)
             $validated = $request->validate([
-                'start_at' => 'required|date|after:now',
+                'start_at' => 'required|date',
                 'end_at' => 'required|date|after:start_at',
                 'participants' => 'nullable|string',
             ]);
@@ -391,9 +391,11 @@ class ReservationController extends Controller
             ];
         })->sortBy(fn ($x) => $x['start_at']->getTimestamp())->values();
 
-        // 기본 검증: 각 구간 1시간 단위, 최대 4시간/일(총합), 1주일 이내
+        // 기본 검증: 현재 시간대부터 예약 가능, 최대 4시간/일(총합), 1주일 이내
         $firstDate = $parsed->first()['start_at']->format('Y-m-d');
-        $oneWeekLater = now()->addWeek();
+        $nowKst = now('Asia/Seoul');
+        $currentHourStart = $nowKst->copy()->startOfHour();
+        $oneWeekLater = $nowKst->copy()->addWeek();
 
         $newTotalHours = 0;
         foreach ($parsed as $seg) {
@@ -412,9 +414,9 @@ class ReservationController extends Controller
                 return back()->withErrors(['end_at' => '예약은 최대 4시간까지만 가능합니다.']);
             }
 
-            // 시작은 현재 이후
-            if ($startAt <= new \DateTime()) {
-                return back()->withErrors(['start_at' => '예약 시작 시간은 현재 이후여야 합니다.']);
+            // 진행 중인 현재 시간대는 허용하되, 지난 시간대와 종료된 구간은 제외
+            if ($startAt < $currentHourStart || $endAt <= $nowKst) {
+                return back()->withErrors(['start_at' => '현재 시간대부터 예약할 수 있습니다.']);
             }
 
             // 1주일 이내

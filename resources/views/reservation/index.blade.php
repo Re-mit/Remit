@@ -520,7 +520,7 @@ function reservationApp() {
             
             for (let hour = 9; hour <= 21; hour++) {
                 const time = `${hour.toString().padStart(2, '0')}:00`;
-                const isPast = isToday && hour <= currentHour;
+                const isPast = isToday && hour < currentHour;
                 slots.push({ time, isPast });
             }
             return slots;
