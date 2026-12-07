@@ -60,8 +60,8 @@ class ReservationController extends Controller
             ->where('status', 'confirmed')
             ->where(function ($q) use ($segments) {
                 foreach ($segments as $seg) {
-                    $startStr = (new \DateTime($seg['start_at']))->format('Y-m-d\TH:i:s');
-                    $endStr = (new \DateTime($seg['end_at']))->format('Y-m-d\TH:i:s');
+                    $startStr = (new \DateTime($seg['start_at']))->format('Y-m-d H:i:s');
+                    $endStr = (new \DateTime($seg['end_at']))->format('Y-m-d H:i:s');
                     $q->orWhere(function ($qq) use ($startStr, $endStr) {
                         $qq->where('start_at', '<', $endStr)
                             ->where('end_at', '>', $startStr);
@@ -283,7 +283,7 @@ class ReservationController extends Controller
             return [
                 'id' => $s->id,
                 'label' => $s->label,
-                'is_available' => !in_array($s->id, $reservedSeatIds, true),
+                'is_available' => !in_array((int) $s->id, $reservedSeatIds, true),
             ];
         })->values();
         $availableSeatsCount = $seats->where('is_available', true)->count();
@@ -293,7 +293,7 @@ class ReservationController extends Controller
             'total_seats' => $activeSeats->count(),
             'available_seats_count' => $availableSeatsCount,
             'seats' => $seats,
-        ]);
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
     /**
@@ -510,8 +510,8 @@ class ReservationController extends Controller
             $createdSegments = [];
 
             foreach ($parsed as $seg) {
-                $startStr = $seg['start_at']->format('Y-m-d\TH:i:s');
-                $endStr = $seg['end_at']->format('Y-m-d\TH:i:s');
+                $startStr = $seg['start_at']->format('Y-m-d H:i:s');
+                $endStr = $seg['end_at']->format('Y-m-d H:i:s');
 
                 // 중복 예약 확인 (동시성 제어) - 같은 좌석에서만 겹침 금지
                 $overlapping = Reservation::where('room_id', $room->id)

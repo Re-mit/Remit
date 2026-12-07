@@ -439,6 +439,7 @@ function reservationApp() {
         totalSeats: 0,
         selectedSeatId: null,
         loadingSeats: false,
+        availabilityRequestId: 0,
         groupMemberEmails: [''],
         getSeatNumber(label) {
             if (!label) return null;
@@ -597,6 +598,7 @@ function reservationApp() {
         },
 
         resetSeats() {
+            this.availabilityRequestId += 1;
             this.seats = [];
             this.availableSeatsCount = 0;
             this.totalSeats = 0;
@@ -673,12 +675,15 @@ function reservationApp() {
         return;
     }
 
+    const requestId = ++this.availabilityRequestId;
+    const segments = this.getSegmentsJson();
     this.loadingSeats = true;
 
     try {
         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         const res = await fetch("{{ route('reservation.available_seats') }}", {
             method: 'POST',
+            cache: 'no-store',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded', // 가비아 방화벽 통과용
                 'Accept': 'application/json',
@@ -686,12 +691,13 @@ function reservationApp() {
             },
             // 중요: x-www-form-urlencoded 형식이면 body도 URLSearchParams여야 합니다.
             body: new URLSearchParams({
-                segments: this.getSegmentsJson(),
+                segments,
             }),
         });
 
         // 1. 먼저 응답 데이터를 파싱합니다.
         const data = await res.json();
+        if (requestId !== this.availabilityRequestId) return;
 
         // 2. 응답이 정상이 아닐 때 알림창을 띄웁니다.
         if (!res.ok) {
@@ -710,11 +716,12 @@ function reservationApp() {
             if (!picked || !picked.is_available) this.selectedSeatId = null;
         }
     } catch (e) {
+        if (requestId !== this.availabilityRequestId) return;
         console.error(e);
         // 서버 연결 자체가 끊겼을 때의 예외 처리
         this.resetSeats();
     } finally {
-        this.loadingSeats = false;
+        if (requestId === this.availabilityRequestId) this.loadingSeats = false;
     }
 }
     }
