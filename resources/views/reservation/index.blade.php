@@ -198,7 +198,7 @@
                 </div>
 
                 <div class="mt-2" x-show="!loadingSeats && selectedTimes.length > 0 && availableSeatsCount === 0">
-                    <p class="text-sm text-red-600">해당 시간대는 만석입니다. 다른 시간을 선택해주세요.</p>
+                    <p class="text-sm text-red-600" x-text="availabilityMessage || '해당 시간대는 만석입니다. 다른 시간을 선택해주세요.'"></p>
                 </div>
 
                 <!-- 6좌석 배치 (기존 5좌석 코너 배치 + 6번은 5번 아래) -->
@@ -436,6 +436,7 @@ function reservationApp() {
         selectedTimes: [],
         seats: [],
         availableSeatsCount: 0,
+        availabilityMessage: '',
         totalSeats: 0,
         selectedSeatId: null,
         loadingSeats: false,
@@ -601,6 +602,7 @@ function reservationApp() {
             this.availabilityRequestId += 1;
             this.seats = [];
             this.availableSeatsCount = 0;
+            this.availabilityMessage = '';
             this.totalSeats = 0;
             this.selectedSeatId = null;
             this.loadingSeats = false;
@@ -709,6 +711,7 @@ function reservationApp() {
         // 3. 정상일 때 좌석 정보를 업데이트합니다.
         this.seats = data.seats || [];
         this.availableSeatsCount = data.available_seats_count || 0;
+        this.availabilityMessage = data.user_overlap ? '이미 같은 시간대에 예약되어 있습니다.' : '';
         this.totalSeats = data.total_seats || 0;
 
         if (this.selectedSeatId) {

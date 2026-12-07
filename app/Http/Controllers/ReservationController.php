@@ -70,6 +70,44 @@ class ReservationController extends Controller
             });
     }
 
+    private function hasParticipantOverlap(array $userIds, array $emails, array $segments, bool $lock = false): bool
+    {
+        $overlapping = Reservation::query()
+            ->where('status', 'confirmed')
+            ->where(function ($q) use ($segments) {
+                foreach ($segments as $seg) {
+                    $start = (new \DateTime($seg['start_at']))->format('Y-m-d H:i:s');
+                    $end = (new \DateTime($seg['end_at']))->format('Y-m-d H:i:s');
+                    $q->orWhere(function ($overlap) use ($start, $end) {
+                        $overlap->where('start_at', '<', $end)
+                            ->where('end_at', '>', $start);
+                    });
+                }
+            });
+
+        $linkedUsers = (clone $overlapping)->whereHas('users', function ($users) use ($userIds) {
+            $users->whereIn('users.id', $userIds);
+        });
+        if ($lock) {
+            $linkedUsers->lockForUpdate();
+        }
+        if ($linkedUsers->first(['reservations.id']) !== null) {
+            return true;
+        }
+
+        $groupReservations = (clone $overlapping)->whereNotNull('group_member_emails');
+        if ($lock) {
+            $groupReservations->lockForUpdate();
+        }
+        foreach ($groupReservations->get(['id', 'group_member_emails']) as $reservation) {
+            if (array_intersect($emails, $reservation->group_member_emails ?? [])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function resolveReservedSeatIds(iterable $reservations, array $seatIdsByNumber): array
     {
         $reservedSeatIds = [];
@@ -264,6 +302,23 @@ class ReservationController extends Controller
             ->orderBy('id')
             ->get(['id', 'label']);
 
+        $user = Auth::user();
+        if ($user && $this->hasParticipantOverlap(
+            [(int) $user->id],
+            [AllowedEmail::normalize((string) $user->email)],
+            $segments
+        )) {
+            return response()->json([
+                'room_id' => $room->id,
+                'total_seats' => $activeSeats->count(),
+                'available_seats_count' => 0,
+                'user_overlap' => true,
+                'seats' => $activeSeats->map(function ($seat) {
+                    return ['id' => $seat->id, 'label' => $seat->label, 'is_available' => false];
+                })->values(),
+            ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+
         // OR 조건으로 "어느 구간이든 겹치면 예약된 좌석"으로 처리
         $seatIdsByNumber = $this->seatIdsByNumber($activeSeats);
         $reservationColumns = ['seat_id'];
@@ -436,6 +491,12 @@ class ReservationController extends Controller
             return back()->withErrors(['start_at' => '하루에 최대 4시간까지만 예약할 수 있습니다.']);
         }
 
+        for ($i = 1; $i < $parsed->count(); $i++) {
+            if ($parsed[$i]['start_at'] < $parsed[$i - 1]['end_at']) {
+                return back()->withErrors(['start_at' => '예약 시간이 서로 겹칩니다.']);
+            }
+        }
+
         try {
             DB::beginTransaction();
 
@@ -445,6 +506,13 @@ class ReservationController extends Controller
                 DB::rollBack();
                 return redirect()->route('login')->with('error', '로그인이 필요합니다.');
             }
+
+            // 같은 사용자의 동시 예약 요청을 직렬화한다.
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            // 단체석 동반자까지 포함한 중복 검사가 끝날 때까지 이 방의 예약을 직렬화한다.
+            $room = $this->getOrCreateDefaultRoom();
+            Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
 
             // 과거 임시 계정 예약(test@example.com)이 있으면 로그인 계정으로 자동 이관
             LegacyReservationMigrator::migrateFromTestUserIfNeeded($user);
@@ -472,7 +540,6 @@ class ReservationController extends Controller
                 return back()->withErrors(['start_at' => '하루에 최대 4시간까지만 예약할 수 있습니다. (현재 예약: ' . ($totalHours - $newTotalHours) . '시간)']);
             }
 
-            $room = $this->getOrCreateDefaultRoom();
             $this->ensureSeats($room);
 
             $seat = Seat::where('id', $seatId)
@@ -504,6 +571,22 @@ class ReservationController extends Controller
                         ->pluck('id')
                         ->all();
                 }
+            }
+
+            $requestedSegments = $parsed->map(function ($seg) {
+                return [
+                    'start_at' => $seg['start_at']->format('Y-m-d H:i:s'),
+                    'end_at' => $seg['end_at']->format('Y-m-d H:i:s'),
+                ];
+            })->all();
+            $participantUserIds = array_values(array_unique(array_map('intval', array_merge([$user->id], $groupMemberUserIds))));
+            $participantEmails = array_values(array_unique(array_merge(
+                [AllowedEmail::normalize((string) $user->email)],
+                $groupMemberEmails
+            )));
+            if ($this->hasParticipantOverlap($participantUserIds, $participantEmails, $requestedSegments, true)) {
+                DB::rollBack();
+                return back()->withErrors(['start_at' => '예약자 또는 동반 이용자가 같은 시간대에 이미 다른 좌석을 예약했습니다.']);
             }
 
             $createdIds = [];
