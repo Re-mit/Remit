@@ -17,6 +17,12 @@
     </div>
 
     <div class="flex-1 flex flex-col items-center justify-center px-4 py-8">
+        @if(session('success'))
+            <div class="w-full max-w-md bg-green-50 text-green-800 rounded-xl p-4 mb-4">{{ session('success') }}</div>
+        @endif
+        @if($errors->any())
+            <div class="w-full max-w-md bg-red-50 text-red-700 rounded-xl p-4 mb-4">{{ $errors->first() }}</div>
+        @endif
         <div class="mb-6">
             <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
             <g clip-path="url(#clip0_60_1224)">
@@ -42,7 +48,6 @@
                     {{ $reservation->status === 'confirmed' ? '예약완료' : '취소됨' }}
                 </span>
             </div>
-
             <div class="mb-4">
                 <p class="text-sm text-gray-600 mb-1">예약 시간</p>
                 <p class="text-lg font-semibold text-gray-900">
@@ -64,8 +69,11 @@
                 <p class="text-lg font-semibold text-gray-900">{{ optional($reservation->seat)->label ?? '미지정' }}</p>
             </div>
 
-            {{-- PHP 7.4 대응: optional() 사용 및 시간대 체크 --}}
-            @if($reservation->status === 'confirmed' && optional($reservation->start_at)->timezone('Asia/Seoul')->isFuture())
+            @php
+                $nowKst = now('Asia/Seoul');
+                $beforeStart = $reservation->status === 'confirmed' && $reservation->start_at->gt($nowKst);
+            @endphp
+            @if($beforeStart && ($canManage || $isAdmin))
                 <form method="POST" action="{{ route('reservation.destroy', $reservation->id) }}" 
                       onsubmit="return confirmCancel()" 
                       x-data="{ showModal: false }"
@@ -125,7 +133,7 @@
                     <h3 class="text-lg font-semibold text-gray-900">예약 안내</h3>
                 </div>
                 <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-                    <li>예약 취소는 1시간 전까지 가능합니다.</li>
+                    <li>예약 취소는 이용 시작 전까지 가능합니다.</li>
                     <li>열쇠함 비밀번호는 마이페이지에서 확인 가능합니다.</li>
                 </ul>
             </div>

@@ -446,7 +446,7 @@ class ReservationController extends Controller
             ];
         })->sortBy(fn ($x) => $x['start_at']->getTimestamp())->values();
 
-        // 기본 검증: 현재 시간대부터 예약 가능, 최대 4시간/일(총합), 1주일 이내
+        // 기본 검증: 현재 시간대부터 예약 가능, 최대 8시간/일(총합), 1주일 이내
         $firstDate = $parsed->first()['start_at']->format('Y-m-d');
         $nowKst = now('Asia/Seoul');
         $currentHourStart = $nowKst->copy()->startOfHour();
@@ -464,9 +464,9 @@ class ReservationController extends Controller
                 return back()->withErrors(['start_at' => '예약 시간이 올바르지 않습니다.']);
             }
 
-            // 각 예약은 4시간 초과 불가
-            if ($duration > 4) {
-                return back()->withErrors(['end_at' => '예약은 최대 4시간까지만 가능합니다.']);
+            // 각 예약은 8시간 초과 불가
+            if ($duration > 8) {
+                return back()->withErrors(['end_at' => '예약은 최대 8시간까지만 가능합니다.']);
             }
 
             // 진행 중인 현재 시간대는 허용하되, 지난 시간대와 종료된 구간은 제외
@@ -487,8 +487,8 @@ class ReservationController extends Controller
             $newTotalHours += $duration;
         }
 
-        if ($newTotalHours > 4) {
-            return back()->withErrors(['start_at' => '하루에 최대 4시간까지만 예약할 수 있습니다.']);
+        if ($newTotalHours > 8) {
+            return back()->withErrors(['start_at' => '하루에 최대 8시간까지만 예약할 수 있습니다.']);
         }
 
         for ($i = 1; $i < $parsed->count(); $i++) {
@@ -535,9 +535,9 @@ class ReservationController extends Controller
             // 새로 예약하려는 시간 추가(여러 구간 합산)
             $totalHours += $newTotalHours;
 
-            if ($totalHours > 4) {
+            if ($totalHours > 8) {
                 DB::rollBack();
-                return back()->withErrors(['start_at' => '하루에 최대 4시간까지만 예약할 수 있습니다. (현재 예약: ' . ($totalHours - $newTotalHours) . '시간)']);
+                return back()->withErrors(['start_at' => '하루에 최대 8시간까지만 예약할 수 있습니다. (현재 예약: ' . ($totalHours - $newTotalHours) . '시간)']);
             }
 
             $this->ensureSeats($room);
@@ -738,7 +738,18 @@ class ReservationController extends Controller
     public function detail($id)
     {
         $reservation = Reservation::with(['room', 'seat', 'users'])->findOrFail($id);
-        return view('reservation.detail', compact('reservation'));
+        $user = Auth::user();
+        abort_unless($user && ($reservation->users->contains('id', $user->id) || $this->isReservationAdmin($user)), 403);
+        $canManage = $reservation->users->contains(fn ($member) => (int) $member->id === (int) $user->id && (bool) $member->pivot->is_representative);
+        $isAdmin = $this->isReservationAdmin($user);
+        return view('reservation.detail', compact('reservation', 'canManage', 'isAdmin'));
+    }
+
+    private function isReservationAdmin(User $user): bool
+    {
+        $adminEmail = config('admin.email');
+        return ($user->role ?? null) === 'admin'
+            || ($adminEmail && AllowedEmail::normalize($adminEmail) === AllowedEmail::normalize((string) $user->email));
     }
 
     /**
@@ -797,32 +808,37 @@ class ReservationController extends Controller
     {
         $reservation = Reservation::findOrFail($id);
 
-        // 권한 체크: 예약 참여자(대표/동반) 또는 관리자만 취소 가능
+        // 전체 예약 취소는 대표 예약자 또는 관리자만 할 수 있다.
         $user = Auth::user();
         if (!$user) {
             return redirect()->route('login')->with('error', '로그인이 필요합니다.');
         }
 
-        $isParticipant = $reservation->users()->where('users.id', $user->id)->exists();
-        $envAdminEmail = config('admin.email');
-        $isAdmin = ($user->role ?? null) === 'admin'
-            || ($envAdminEmail && AllowedEmail::normalize($envAdminEmail) === AllowedEmail::normalize((string) $user->email));
+        $isRepresentative = $reservation->users()->where('users.id', $user->id)
+            ->wherePivot('is_representative', true)->exists();
+        $isAdmin = $this->isReservationAdmin($user);
 
-        if (!$isParticipant && !$isAdmin) {
+        if (!$isRepresentative && !$isAdmin) {
             return back()->withErrors(['error' => '해당 예약을 취소할 권한이 없습니다.']);
         }
 
-        if ($reservation->status !== 'confirmed') {
-            return back()->withErrors(['error' => '이미 취소된 예약입니다.']);
-        }
-
-        $reservation->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now('Asia/Seoul'),
-            'cancelled_by' => 'user',
-        ]);
-
-        return back()->with('success', '예약이 취소되었습니다.');
+        return DB::transaction(function () use ($reservation, $user, $isAdmin) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            Room::whereKey($reservation->room_id)->lockForUpdate()->firstOrFail();
+            $reservation = Reservation::whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+            if ($reservation->status !== 'confirmed') {
+                return back()->withErrors(['error' => '이미 취소된 예약입니다.']);
+            }
+            if (!$isAdmin && $reservation->start_at->lte(now('Asia/Seoul'))) {
+                return back()->withErrors(['error' => '이용이 시작된 예약은 취소할 수 없습니다.']);
+            }
+            $reservation->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now('Asia/Seoul'),
+                'cancelled_by' => $isAdmin ? 'admin' : 'user',
+            ]);
+            return back()->with('success', '예약이 취소되었습니다.');
+        });
     }
 
     /**

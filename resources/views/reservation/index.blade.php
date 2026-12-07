@@ -139,7 +139,7 @@
                     </clipPath>
                     </defs>
                     </svg>
-                    <p class="text-xs text-gray-600 mt-1">최대 4시간까지 선택 가능</p>
+                    <p class="text-xs text-gray-600 mt-1">하루 최대 8시간까지 선택 가능</p>
                 </div>
             </div>
             
@@ -573,7 +573,7 @@ function reservationApp() {
             if (index > -1) {
                 this.selectedTimes.splice(index, 1);
             } else {
-                if (this.selectedTimes.length >= 4) {
+                if (this.selectedTimes.length >= 8) {
                     return;
                 }
                 this.selectedTimes.push(slot.time);

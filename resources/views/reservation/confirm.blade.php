@@ -93,7 +93,7 @@
                 </div>
                 <div class="flex-1">
                     <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-                        <li>예약 취소는 1시간 전까지 가능합니다.</li>
+                        <li>예약 취소는 이용 시작 전까지 가능합니다.</li>
                         <li>열쇠함 비밀번호는 마이페이지에서 확인 가능합니다.</li>
                     </ul>
                 </div>
