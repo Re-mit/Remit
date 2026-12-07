@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', '열쇠함 URL')
+@section('title', '열쇠함 비밀번호')
 
 @section('content')
 <div class="min-h-screen bg-gray-50 pb-20" x-data="keycodeApp()">
@@ -10,7 +10,7 @@
             <a href="{{ route('mypage.index') }}" class="mr-4">
                 <x-icons.chevron-left class="w-6 h-6 text-gray-600" />
             </a>
-            <h1 class="text-xl font-bold text-gray-900">열쇠함 URL</h1>
+            <h1 class="text-xl font-bold text-gray-900">열쇠함 비밀번호</h1>
         </div>
     </div>
 
@@ -75,9 +75,9 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <div class="flex-1">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-3">열쇠함 URL 안내</h3>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-3">열쇠함 비밀번호 안내</h3>
                     <ul class="space-y-2 text-sm text-gray-700">
-                        <li>• 열쇠함 URL은 예약 시간 10분 전부터 확인 가능합니다.</li>
+                        <li>• 열쇠함 비밀번호는 예약 시간 10분 전부터 확인 가능합니다.</li>
                         <li>• 열쇠함은 가천관 6층 622호 문에 위치해 있습니다.</li>
                         <li>• 사용 후 반드시 원래 자리에 열쇠를 반납해 주세요.</li>
                     </ul>
@@ -86,7 +86,7 @@
         </div>
     </div>
 
-    <!-- URL Modal -->
+    <!-- 열쇠함 비밀번호 Modal -->
     <div x-show="showModal" 
          x-cloak
          x-transition:enter="transition ease-out duration-300"
@@ -97,14 +97,14 @@
          x-transition:leave-end="opacity-0"
          class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
          @click.self="showModal = false">
-        <div class="bg-white rounded-2xl p-6 max-w-sm w-full"
+        <div class="bg-white rounded-2xl p-5 max-w-sm w-full" style="max-height:90vh; overflow-y:auto"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100"
              x-transition:leave="transition ease-in duration-200"
              x-transition:leave-start="opacity-100 scale-100"
              x-transition:leave-end="opacity-0 scale-95">
-            <h3 class="text-xl font-bold text-gray-900 mb-4">열쇠함 URL</h3>
+            <h3 class="text-xl font-bold text-gray-900 mb-4">열쇠함 비밀번호</h3>
             
             <div class="mb-4">
                 <span x-show="isDisclosed" class="text-sm font-semibold text-green-600">공개됨</span>
@@ -112,29 +112,15 @@
             </div>
 
             <div class="flex items-center justify-center mb-4">
-                <template x-if="isDisclosed">
-                    <div class="flex flex-col items-center w-full">
-                        <svg class="w-12 h-12 text-green-500 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                        </svg>
-                        <a
-                            class="text-sm font-semibold text-blue-600 text-center block w-full max-w-full whitespace-normal break-all break-words"
-                            style="overflow-wrap:anywhere; word-break:break-all; white-space:normal;"
-                            :href="url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            x-text="url || '등록된 URL이 없습니다'"
-                        ></a>
-                        <button
-                            type="button"
-                            class="mt-3 px-4 py-2 rounded-lg bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600"
-                            @click="copyUrl()"
-                            :disabled="!url"
-                            :class="!url ? 'opacity-50 cursor-not-allowed' : ''"
-                        >
-                            URL 복사
-                        </button>
+                <template x-if="showModal && isDisclosed && url">
+                    <div class="w-full">
+                        <div class="w-full overflow-hidden" style="height:180px; max-height:45vh; touch-action:none">
+                            <iframe :src="url" title="WeHere 열쇠함 비밀번호" scrolling="no" tabindex="-1" style="display:block; width:calc(100% + 16px); height:calc(100% + 24px); margin:-80px 0 0 -8px; border:0; pointer-events:none" referrerpolicy="no-referrer"></iframe>
+                        </div>
                     </div>
+                </template>
+                <template x-if="isDisclosed && !url">
+                    <p class="text-sm text-gray-600">등록된 열쇠함 URL이 없습니다.</p>
                 </template>
                 <template x-if="!isDisclosed">
                     <div class="flex flex-col items-center">
@@ -146,7 +132,6 @@
                     </div>
                 </template>
             </div>
-
             <button @click="showModal = false"
                     class="w-full py-3 bg-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-300 transition-colors">
                 닫기
@@ -193,16 +178,6 @@ function keycodeApp() {
             }
             
             this.showModal = true;
-        },
-
-        async copyUrl() {
-            if (!this.url) return;
-            try {
-                await navigator.clipboard.writeText(this.url);
-                this.disclosureTime = 'URL이 복사되었습니다.';
-            } catch (e) {
-                this.disclosureTime = '복사에 실패했습니다. URL을 길게 눌러 복사해주세요.';
-            }
         },
     }
 }

@@ -85,12 +85,13 @@ class MypageController extends Controller
                         'minute' => (int)$tenMinutesBefore->format('i'),
                     ];
 
-                    // 열쇠함 URL 조회 (전 기간 고정 1개)
-                    $lockbox = LockboxUrl::query()
-                        ->orderByDesc('id')
-                        ->first();
-
-                    $reservation->lockbox_url = $lockbox ? $lockbox->url : null;
+                    // 공개 전에는 URL을 HTML에도 포함하지 않는다.
+                    $reservation->lockbox_url = null;
+                    if ($reservation->is_url_disclosed) {
+                        $reservation->lockbox_url = LockboxUrl::query()
+                            ->orderByDesc('id')
+                            ->value('url');
+                    }
 
                     // 뱃지 텍스트/색상 (UI)
                     $reservation->badge_text = $reservation->is_past_ended ? '지난 내역' : '예약됨';
