@@ -449,8 +449,8 @@ npm run build
 ```env
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://your-domain.example
-APP_FORCE_HTTPS=true
+APP_URL=http://gc-math.kr
+APP_FORCE_HTTPS=false
 
 DB_CONNECTION=mysql
 DB_HOST=your-db-host
@@ -460,10 +460,10 @@ DB_USERNAME=your-db-user
 DB_PASSWORD=your-db-password
 
 SESSION_DRIVER=database
-SESSION_SECURE_COOKIE=true
+SESSION_SECURE_COOKIE=false
 ```
 
-HTTPS 인증서가 정상 적용되기 전에는 `APP_FORCE_HTTPS=false`, `SESSION_SECURE_COOKIE=false`로 운영하고, 인증서 적용 직후 HTTPS 설정으로 전환합니다.
+현재 `gc-math.kr`에는 HTTPS 인증서가 적용되지 않았으므로 위 HTTP 설정을 사용합니다. 운영 서버의 `.env`는 로컬 파일과 별도로 확인해야 합니다.
 
 배포 후 서버에서 실행할 수 있다면 다음 캐시 정리를 수행합니다.
 

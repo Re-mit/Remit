@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="스터디룸 예약 Android 앱 다운로드">
+  <title>스터디룸 예약 앱 다운로드</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #172033; background: #f4f6fb; }
+    a { color: inherit; }
+    .wrap { width: min(100% - 40px, 760px); margin: 0 auto; }
+    header { padding: 30px 0; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; color: #303a54; font-size: 15px; font-weight: 750; text-decoration: none; }
+    .icon { display: block; width: 48px; height: 48px; border-radius: 14px; box-shadow: 0 10px 24px rgba(79,70,229,.22); }
+    main { padding: 24px 0 56px; }
+    .card { padding: clamp(28px, 7vw, 64px); background: #fff; border: 1px solid #e7eaf3; border-radius: 28px; box-shadow: 0 24px 70px rgba(34,43,80,.07); }
+    .eyebrow { margin: 0 0 16px; color: #4f46e5; font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+    h1 { margin: 0; font-size: clamp(34px, 7vw, 52px); line-height: 1.17; letter-spacing: -.05em; }
+    .intro { max-width: 500px; margin: 22px 0 30px; color: #59647a; font-size: 17px; line-height: 1.7; word-break: keep-all; }
+    .button { display: inline-flex; justify-content: center; align-items: center; min-height: 54px; padding: 0 26px; border-radius: 14px; background: #4f46e5; color: #fff; font-size: 16px; font-weight: 750; text-decoration: none; box-shadow: 0 12px 24px rgba(79,70,229,.22); }
+    .button:hover, .button:focus-visible { background: #4338ca; }
+    .details { margin: 14px 0 0; color: #758097; font-size: 13px; }
+    h2 { margin: 46px 0 16px; font-size: 19px; letter-spacing: -.02em; }
+    ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: step; }
+    li { display: flex; gap: 13px; align-items: flex-start; color: #48536a; font-size: 15px; line-height: 1.6; counter-increment: step; }
+    li::before { content: counter(step); display: grid; flex: 0 0 26px; place-items: center; height: 26px; border-radius: 50%; background: #eeedff; color: #4f46e5; font-size: 13px; font-weight: 800; }
+    .notice { margin-top: 34px; padding: 18px 20px; border: 1px solid #dce3f2; border-radius: 16px; background: #f7f9fd; color: #59647a; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+    .notice strong { display: block; margin-bottom: 3px; color: #303a54; }
+    footer { padding: 22px 0 40px; color: #758097; font-size: 13px; text-align: center; }
+    footer a { color: #59647a; text-underline-offset: 3px; }
+    @media (max-width: 480px) { .wrap { width: min(100% - 24px, 760px); } header { padding: 20px 0; } main { padding: 8px 0 30px; } .card { border-radius: 20px; } .button { width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <svg class="icon" viewBox="0 0 108 108" role="img" aria-label="스터디룸 예약 아이콘" xmlns="http://www.w3.org/2000/svg">
+          <rect width="108" height="108" fill="#4f46e5"/>
+          <g transform="translate(27 30) scale(1.6)" fill="#fff">
+            <path d="M18.75 1.875C18.75 1.295 18.486.75 18.029.398 17.572.047 16.98-.082 16.418.059L5.877 2.695C4.629 3.006 3.75 4.131 3.75 5.42V26.25H1.875C.838 26.25 0 27.088 0 28.125 0 29.162.838 30 1.875 30H18.75V1.875ZM15 15C15 16.037 14.373 16.875 13.594 16.875 12.815 16.875 12.188 16.037 12.188 15 12.188 13.963 12.815 13.125 13.594 13.125 14.373 13.125 15 13.963 15 15ZM20.625 7.5H26.25V28.125C26.25 29.162 27.088 30 28.125 30H31.875C32.912 30 33.75 29.162 33.75 28.125 33.75 27.088 32.912 26.25 31.875 26.25H30V7.5C30 5.432 28.318 3.75 26.25 3.75H20.625V7.5Z"/>
+          </g>
+        </svg>
+        스터디룸 예약
+      </div>
+    </header>
+
+    <main>
+      <div class="card">
+        <p class="eyebrow">ANDROID APP</p>
+        <h1>스터디룸 예약을<br>홈 화면에서 바로</h1>
+        <p class="intro">앱 아이콘을 누르면 스터디룸 예약 사이트가 휴대전화의 기본 브라우저에서 열립니다. 서비스 로그인에는 학교 이메일 계정이 필요합니다.</p>
+        <a class="button" href="https://github.com/Re-mit/Remit/releases/download/android-v1.0.0/remit-android.apk">Android APK 다운로드</a>
+        <p class="details">Android 6.0 이상 · GitHub에서 파일 제공</p>
+
+        <h2>설치 방법</h2>
+        <ol>
+          <li>휴대전화에서 APK를 다운로드하고 다운로드한 파일을 엽니다.</li>
+          <li>Android가 요청하면 사용한 브라우저의 ‘이 출처의 앱 허용’ 안내를 확인합니다.</li>
+          <li>설치가 끝나면 홈 화면의 ‘스터디룸 예약’ 아이콘을 누릅니다.</li>
+        </ol>
+
+        <div class="notice">
+          <strong>접속 안내</strong>
+          APK 파일은 GitHub의 HTTPS 주소에서 내려받습니다. 앱이 여는 gc-math.kr 사이트는 현재 HTTP로 제공되므로 사이트와 주고받는 내용은 HTTPS로 보호되지 않습니다.
+        </div>
+      </div>
+    </main>
+
+    <footer><a href="https://github.com/Re-mit/Remit/releases/tag/android-v1.0.0">릴리스 정보 보기</a></footer>
+  </div>
+</body>
+</html>

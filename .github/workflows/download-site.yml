@@ -1,0 +1,30 @@
+name: Publish APK download page
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Confirm APK release is available
+        run: curl --fail --silent --show-error --location --output /dev/null https://github.com/Re-mit/Remit/releases/download/android-v1.0.0/remit-android.apk
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: download-site
+      - id: deployment
+        uses: actions/deploy-pages@v4
