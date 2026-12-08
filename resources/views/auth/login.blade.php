@@ -154,6 +154,12 @@
                 <p class="mt-6 text-center text-xs text-gray-500">
                     로그인 시 학교 이메일 계정만 접근할 수 있습니다
                 </p>
+                <p class="mt-3 text-center text-sm">
+                    <a href="/downloads/remit-android.apk" download="remit-android.apk"
+                       class="font-medium text-blue-600 hover:text-blue-700 hover:underline">
+                        Android 앱 다운로드 (APK)
+                    </a>
+                </p>
             </div>
         </div>
     </div>
